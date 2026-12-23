@@ -1,4 +1,5 @@
 import {test, expect} from '@playwright/test';
+import fs from 'fs';
 import path from 'path';
 
 const FIXTURE_PATH = path.join(__dirname, '..', '..', 'public', 'fonts', 'PressStart2P-Regular.woff2');
@@ -180,6 +181,31 @@ test('downloads the PNG bitmap', async ({page}) => {
     await page.click('button:has-text("DOWNLOAD BITMAP FONT")');
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/\.png$/);
+});
+
+/**
+ * The preview stretches to the tab bar above it on screen, which used to leave
+ * the bitmap of a narrow grid as wide as the tabs
+ */
+test('the PNG is exactly as big as the grid', async ({page}) => {
+    await loadFixtureFont(page);
+    await page.fill('#characters', 'ABCDEF');
+    await page.fill('#gridWidth', '16');
+    await page.fill('#gridHeight', '20');
+    await page.fill('#fontSize', '16');
+    await page.check('#advanced');
+
+    for (const [perRow, scale, size] of [[1, 1, [16, 120]], [1, 2, [32, 240]], [4, 1, [64, 40]], [6, 1, [96, 20]]]) {
+        await page.fill('#perRow', String(perRow));
+        await page.selectOption('#exportScale', String(scale));
+
+        const downloadPromise = page.waitForEvent('download');
+        await page.click('button:has-text("DOWNLOAD BITMAP FONT")');
+        const png = fs.readFileSync(await (await downloadPromise).path());
+
+        // width and height sit at a fixed offset of the PNG header
+        expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual(size);
+    }
 });
 
 test('exports BMFont .fnt and ZIP bundle', async ({page}) => {

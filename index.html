@@ -70,8 +70,10 @@
         }
 
         /* The export is the glyphs and nothing else: no frame, and no rounded
-           corners eating the background colour out of them */
+           corners eating the background colour out of them. The width is the
+           grid's own, or a narrow one would be as wide as the tab bar */
         body.downloading #preview {
+            width: max-content;
             border: 0 !important;
             border-radius: 0 !important;
             padding: 0 !important;
